@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Tienda</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f5;color:#111;min-height:100vh}
+.app{max-width:420px;margin:0 auto;padding-bottom:80px}
+.topbar{background:#fff;border-bottom:0.5px solid #e0e0e0;padding:14px 16px;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:17px;font-weight:500}
+.topbar .sub{font-size:12px;color:#666;margin-top:2px}
+.bottomnav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:0.5px solid #e0e0e0;display:flex;z-index:100;max-width:420px;margin:0 auto}
+.bottomnav button{flex:1;padding:10px 4px 12px;background:none;border:none;cursor:pointer;color:#888;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.bottomnav button i{font-size:22px}
+.bottomnav button.active{color:#111}
+.section{display:none;padding:12px 16px}
+.section.active{display:block}
+.card{background:#fff;border-radius:12px;border:0.5px solid #e0e0e0;padding:14px 16px;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:500;color:#666;margin-bottom:12px;text-transform:uppercase;letter-spacing:.5px}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.metric{background:#fff;border-radius:10px;padding:12px;border:0.5px solid #e0e0e0}
+.metric .mlabel{font-size:11px;color:#888;margin-bottom:4px}
+.metric .mval{font-size:20px;font-weight:500}
+.metric .msub{font-size:11px;color:#aaa;margin-top:2px}
+.mval.green{color:#1d9e75}.mval.red{color:#e24b4a}.mval.blue{color:#185fa5}
+.form-row{margin-bottom:10px}
+.form-row label{display:block;font-size:12px;color:#666;margin-bottom:4px}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:9px 11px;font-size:14px;border:0.5px solid #ccc;border-radius:8px;background:#fff;color:#111;font-family:inherit}
+.form-row input:focus,.form-row select:focus{outline:none;border-color:#888}
+.form-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{width:100%;padding:11px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;border:none;margin-top:4px}
+.btn-dark{background:#111;color:#fff}
+.btn-dark:hover{opacity:.85}
+.btn-outline{background:none;border:0.5px solid #ccc;color:#111}
+.btn-outline:hover{background:#f5f5f5}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:6px;width:auto}
+.btn-danger{background:none;border:none;color:#e24b4a;cursor:pointer;padding:4px 8px;font-size:12px;border-radius:6px}
+.btn-danger:hover{background:#fcebeb}
+.btn-edit{background:none;border:none;color:#185fa5;cursor:pointer;padding:4px 8px;font-size:12px;border-radius:6px}
+.btn-edit:hover{background:#e6f1fb}
+.list-item{padding:11px 0;border-bottom:0.5px solid #eee;display:flex;justify-content:space-between;align-items:flex-start}
+.list-item:last-child{border-bottom:none}
+.li-name{font-size:14px;font-weight:500}
+.li-detail{font-size:12px;color:#888;margin-top:2px}
+.li-amount{font-size:14px;font-weight:500;text-align:right;white-space:nowrap}
+.li-actions{display:flex;gap:2px;align-items:center}
+.empty{text-align:center;padding:2rem;color:#bbb;font-size:13px}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;margin-left:6px}
+.badge-green{background:#e1f5ee;color:#0f6e56}
+.badge-red{background:#fcebeb;color:#a32d2d}
+.badge-blue{background:#e6f1fb;color:#0c447c}
+.badge-amber{background:#faeeda;color:#854f0b}
+.badge-gray{background:#f1efe8;color:#5f5e5a}
+.tab-group{display:flex;gap:6px;margin-bottom:12px}
+.tab-group button{flex:1;padding:8px;font-size:13px;border:0.5px solid #ccc;background:none;border-radius:8px;cursor:pointer;color:#888}
+.tab-group button.active{background:#111;color:#fff;border-color:#111}
+.pedido-header{background:linear-gradient(135deg,#0f6e56,#1d9e75);border-radius:12px;padding:16px;margin-bottom:12px;color:#fff}
+.pedido-header h2{font-size:16px;font-weight:500}
+.pedido-header .ph-dates{font-size:12px;opacity:.8;margin-top:4px}
+.pedido-header .ph-total{font-size:28px;font-weight:600;margin-top:8px}
+.pedido-header .ph-sub{font-size:12px;opacity:.8}
+.section-label{font-size:13px;font-weight:500;color:#666;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.4px}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px}
+.alert-amber{background:#faeeda;color:#633806;border:0.5px solid #fac775}
+.alert-green{background:#e1f5ee;color:#085041;border:0.5px solid #9fe1cb}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px 16px 0 0;padding:20px 16px 32px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:16px;font-weight:500;margin-bottom:16px}
+.modal-close{float:right;background:none;border:none;cursor:pointer;color:#888;font-size:20px;padding:0}
+.reporte-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid #eee;font-size:14px}
+.reporte-row:last-child{border-bottom:none}
+.reporte-row .rl{color:#888}
+.reporte-row .rv{font-weight:500}
+.reporte-semana{background:#fff;border-radius:10px;border:0.5px solid #eee;padding:12px 14px;margin-bottom:10px}
+.rs-header{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.rs-title{font-size:14px;font-weight:500}
+.rs-ganancia{font-size:13px;font-weight:500}
+.rs-body{display:none;margin-top:10px;padding-top:10px;border-top:0.5px solid #eee}
+.rs-body.open{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <h1>Mi Tienda</h1>
+    <div class="sub">Ropa y accesorios</div>
+  </div>
+
+  <div id="sec-resumen" class="section active">
+    <div style="height:12px"></div>
+    <div class="metric-grid">
+      <div class="metric"><div class="mlabel">Ventas esta semana</div><div class="mval green" id="r-ventas-sem">$0.00</div><div class="msub" id="r-ventas-sem-n">0 ventas</div></div>
+      <div class="metric"><div class="mlabel">Ganancia real</div><div class="mval green" id="r-ganancia">$0.00</div><div class="msub">esta semana</div></div>
+      <div class="metric"><div class="mlabel">Clientes</div><div class="mval blue" id="r-clientes">0</div><div class="msub">registrados</div></div>
+      <div class="metric"><div class="mlabel">Pedidos totales</div><div class="mval" id="r-pedidos">0</div><div class="msub">histórico</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pedido activo</div>
+      <div id="r-pedido-activo"><div class="empty">Sin pedido activo</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Últimas ventas</div>
+      <div id="r-ultimas-ventas"><div class="empty">Sin ventas aún</div></div>
+    </div>
+  </div>
+
+  <div id="sec-pedido" class="section">
+    <div style="height:12px"></div>
+    <div id="pedido-sin-activo">
+      <div class="alert alert-amber"><i class="ti ti-info-circle"></i> No hay un pedido abierto esta semana.</div>
+      <button class="btn btn-dark" onclick="abrirPedido()"><i class="ti ti-plus"></i> Abrir pedido semanal</button>
+    </div>
+    <div id="pedido-activo-view" style="display:none">
+      <div class="pedido-header" id="pedido-header-box"></div>
+      <div id="pedido-estado-btns"></div>
+      <div class="card">
+        <div class="card-title">Agregar venta</div>
+        <div class="form-row"><label>Cliente</label><select id="pv-cliente"><option value="">— Seleccionar —</option></select></div>
+        <div class="form-2">
+          <div class="form-row"><label>Monto (USD)</label><input type="number" id="pv-monto" placeholder="0.00" min="0" step="0.01"></div>
+          <div class="form-row"><label>Anticipo (USD)</label><input type="number" id="pv-anticipo" placeholder="0.00" min="0" step="0.01"></div>
+        </div>
+        <div class="form-row"><label>Nota (opcional)</label><input type="text" id="pv-nota" placeholder="Ej: 2 blusas azules"></div>
+        <button class="btn btn-dark" onclick="agregarVentaPedido()"><i class="ti ti-plus"></i> Agregar venta</button>
+      </div>
+      <div class="section-label">Ventas del pedido</div>
+      <div class="card" id="pedido-ventas-list"></div>
+    </div>
+  </div>
+
+  <div id="sec-clientes" class="section">
+    <div style="height:12px"></div>
+    <div id="cliente-form-area">
+      <div class="card">
+        <div class="card-title" id="cliente-form-title">Nuevo cliente</div>
+        <div class="form-row"><label>Nombre completo</label><input type="text" id="c-nombre" placeholder="Nombre y apellido"></div>
+        <div class="form-row"><label>Teléfono</label><input type="tel" id="c-tel" placeholder="+503 0000-0000"></div>
+        <div class="form-row"><label>Dirección</label><input type="text" id="c-dir" placeholder="Calle, colonia, número"></div>
+        <div class="form-2">
+          <div class="form-row"><label>Departamento</label><select id="c-depto" onchange="actualizarMunicipios('c-muni')"><option value="">— Seleccionar —</option></select></div>
+          <div class="form-row"><label>Municipio</label><select id="c-muni"><option value="">— Seleccionar —</option></select></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn btn-dark" style="flex:1" onclick="guardarCliente()"><i class="ti ti-check"></i> <span id="btn-cliente-txt">Guardar</span></button>
+          <button class="btn btn-outline btn-sm" id="btn-cancelar-edit" style="display:none" onclick="cancelarEditCliente()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    <div class="section-label">Clientes registrados (<span id="clientes-count">0</span>)</div>
+    <div class="card" id="lista-clientes"></div>
+  </div>
+
+  <div id="sec-reportes" class="section">
+    <div style="height:12px"></div>
+    <div class="tab-group">
+      <button class="active" id="tab-semanal" onclick="setTabReporte('semanal')">Semanal</button>
+      <button id="tab-mensual" onclick="setTabReporte('mensual')">Mensual</button>
+    </div>
+    <div id="reporte-semanal-view"><div id="lista-reportes-semanales"></div></div>
+    <div id="reporte-mensual-view" style="display:none"><div id="lista-reportes-mensuales"></div></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-cerrar">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-cerrar')"><i class="ti ti-x"></i></button>
+    <h3>Cerrar pedido — agregar gastos</h3>
+    <div class="form-row"><label>Costo del pedido (USD)</label><input type="number" id="cp-costo" placeholder="0.00" min="0" step="0.01"></div>
+    <div class="form-row"><label>Gasto de publicidad (USD)</label><input type="number" id="cp-pub" placeholder="0.00" min="0" step="0.01"></div>
+    <div class="form-row"><label>Nota (opcional)</label><input type="text" id="cp-nota" placeholder="Ej: pedido de San Salvador"></div>
+    <button class="btn btn-dark" onclick="confirmarCierrePedido()"><i class="ti ti-lock"></i> Cerrar pedido</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-entregar">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-entregar')"><i class="ti ti-x"></i></button>
+    <h3>Registrar entregas</h3>
+    <p style="font-size:13px;color:#888;margin-bottom:14px">Ingresa lo que cobró cada cliente. Si hubo devolución, ponle 0 o el monto parcial.</p>
+    <div id="entregar-ventas-list"></div>
+    <button class="btn btn-dark" style="margin-top:12px" onclick="confirmarEntregas()"><i class="ti ti-check"></i> Confirmar entregas</button>
+  </div>
+</div>
+
+<div class="bottomnav">
+  <button class="active" onclick="showSection('resumen')"><i class="ti ti-chart-bar"></i>Resumen</button>
+  <button onclick="showSection('pedido')"><i class="ti ti-shopping-bag"></i>Pedido</button>
+  <button onclick="showSection('clientes')"><i class="ti ti-users"></i>Clientes</button>
+  <button onclick="showSection('reportes')"><i class="ti ti-file-text"></i>Reportes</button>
+</div>
+
+<script>
+const SV={
+  "Ahuachapán":["Ahuachapán","Apaneca","Atiquizaya","Concepción de Ataco","El Refugio","Guaymango","Jujutla","San Francisco Menéndez","San Lorenzo","San Pedro Puxtla","Tacuba","Turín"],
+  "Cabañas":["Cinquera","Dolores","Guacotecti","Ilobasco","Jutiapa","San Isidro","Sensuntepeque","Tejutepeque","Victoria"],
+  "Chalatenango":["Agua Caliente","Arcatao","Chalatenango","Citalá","Comalapa","Concepción Quezaltepeque","Dulce Nombre de María","El Carrizal","El Paraíso","La Laguna","La Palma","La Reina","Las Vueltas","Nombre de Jesús","Nueva Concepción","Nueva Trinidad","Ojos de Agua","Potonico","San Antonio de la Cruz","San Antonio Los Ranchos","San Fernando","San Francisco Lempa","San Francisco Morazán","San Ignacio","San Isidro Labrador","San Luis del Carmen","San Miguel de Mercedes","San Rafael","Santa Rita","Tejutla"],
+  "Cuscatlán":["Candelaria","Cojutepeque","El Carmen","El Rosario","Monte San Juan","Oratorio de Concepción","San Bartolomé Perulapía","San Cristóbal","San José Guayabal","San Pedro Perulapán","Santa Cruz Analquito","Santa Cruz Michapa","Suchitoto","San Ramón"],
+  "La Libertad":["Antiguo Cuscatlán","Chiltiupán","Ciudad Arce","Colón","Comasagua","Huizúcar","Jayaque","Jicalapa","La Libertad","Santa Tecla","Nuevo Cuscatlán","San Juan Opico","Quezaltepeque","Sacacoyo","San José Villanueva","San Matías","San Pablo Tacachico","Talnique","Tamanique","Teotepeque","Tepecoyo","Zaragoza"],
+  "La Paz":["Cuyultitán","El Rosario","Jerusalén","Mercedes La Ceiba","Olocuilta","Paraíso de Osorio","San Antonio Masahuat","San Emigdio","San Francisco Chinameca","San Juan Nonualco","San Juan Talpa","San Juan Tepezontes","San Luis La Herradura","San Luis Talpa","San Miguel Tepezontes","San Pedro Masahuat","San Pedro Nonualco","San Rafael Obrajuelo","Santa María Ostuma","Santiago Nonualco","Tapalhuaca","Zacatecoluca"],
+  "La Unión":["Anamorós","Bolívar","Concepción de Oriente","Conchagua","El Carmen","El Sauce","Intipucá","La Unión","Lislique","Meanguera del Golfo","Nueva Esparta","Pasaquina","Polorós","San Alejo","San José","Santa Rosa de Lima","Yayantique","Yucuaiquín"],
+  "Morazán":["Arambala","Cacaopera","Chilanga","Corinto","Delicias de Concepción","El Divisadero","El Rosario","Gualococti","Guatajiagua","Joateca","Jocoaitique","Jocoro","Lolotique","Meanguera","Osicala","Perquín","San Carlos","San Fernando","San Francisco Gotera","San Isidro","San Simón","Sensembra","Sociedad","Torola","Yamabal","Yoloaiquín"],
+  "San Miguel":["Carolina","Chapeltique","Chinameca","Chirilagua","Ciudad Barrios","Comacarán","El Tránsito","Lolotique","Moncagua","Nueva Guadalupe","Nuevo Edén de San Juan","Quelepa","San Antonio","San Gerardo","San Jorge","San Luis de la Reina","San Miguel","San Rafael Oriente","Sesori","Uluazapa"],
+  "San Salvador":["Aguilares","Apopa","Ayutuxtepeque","Ciudad Delgado","Cuscatancingo","El Paisnal","Guazapa","Ilopango","Majagual","Mejicanos","Nejapa","Panchimalco","Rosario de Mora","San Marcos","San Martín","San Salvador","Santiago Texacuangos","Santo Tomás","Soyapango","Tonacatepeque"],
+  "San Vicente":["Apastepeque","Guadalupe","San Cayetano Istepeque","San Esteban Catarina","San Ildefonso","San Lorenzo","San Sebastián","San Vicente","Santa Clara","Santo Domingo","Tecoluca","Tepetitán","Verapaz"],
+  "Santa Ana":["Candelaria de la Frontera","Chalchuapa","Coatepeque","El Congo","El Porvenir","Masahuat","Metapán","San Antonio Pajonal","San Sebastián Salitrillo","Santa Ana","Santa Rosa Guachipilín","Santiago de la Frontera","Texistepeque"],
+  "Sonsonate":["Acajutla","Armenia","Caluco","Cuisnahuat","Izalco","Juayúa","Nahuizalco","Nahulingo","Salcoatitán","San Antonio del Monte","San Julián","Santa Catarina Masahuat","Santa Isabel Ishuatán","Santo Domingo de Guzmán","Sonsonate","Sonzacate"],
+  "Usulután":["Alegría","Berlín","California","Concepción Batres","El Triunfo","Ereguayquín","Estanzuelas","Jiquilisco","Jucuapa","Jucuarán","Mercedes Umaña","Nueva Granada","Ozatlán","Puerto El Triunfo","San Agustín","San Buenaventura","San Dionisio","San Francisco Javier","Santa Elena","Santa María","Santiago de María","Tecapán","Usulután"]
+};
+
+let data={clientes:[],pedidos:[],pedidoActivo:null};
+function load(){try{const d=localStorage.getItem('tienda_data_v2');if(d)data=JSON.parse(d)}catch(e){}}
+function save(){localStorage.setItem('tienda_data_v2',JSON.stringify(data))}
+load();
+
+const fmt=n=>'$'+parseFloat(n||0).toFixed(2);
+const today=()=>new Date().toISOString().split('T')[0];
+function getLunes(d){const dt=new Date(d);const day=dt.getDay();const diff=day===0?-6:1-day;dt.setDate(dt.getDate()+diff);return dt.toISOString().split('T')[0]}
+function getDomingo(lunes){const dt=new Date(lunes);dt.setDate(dt.getDate()+6);return dt.toISOString().split('T')[0]}
+function fmtDate(s){if(!s)return '';const[y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function semanaLabel(lunes){return `${fmtDate(lunes)} — ${fmtDate(getDomingo(lunes))}`}
+function getMes(d){return d?d.substring(0,7):''}
+function mesLabel(ym){const[y,m]=ym.split('-');const meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];return `${meses[parseInt(m)-1]} ${y}`}
+let editingClienteIdx=-1;
+
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.bottomnav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  const idx={resumen:0,pedido:1,clientes:2,reportes:3}[id];
+  document.querySelectorAll('.bottomnav button')[idx].classList.add('active');
+  if(id==='resumen')renderResumen();
+  if(id==='pedido')renderPedido();
+  if(id==='clientes')renderClientes();
+  if(id==='reportes')renderReportes();
+}
+
+function poblarDeptos(selId){
+  const sel=document.getElementById(selId);
+  Object.keys(SV).sort().forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;sel.appendChild(o)});
+}
+function actualizarMunicipios(muniId,deptoId='c-depto',val=''){
+  const d=document.getElementById(deptoId).value;
+  const ms=document.getElementById(muniId);
+  ms.innerHTML='<option value="">— Seleccionar —</option>';
+  if(d&&SV[d])SV[d].forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=m;if(m===val)o.selected=true;ms.appendChild(o)});
+}
+poblarDeptos('c-depto');
+
+function actualizarSelectClientes(){
+  const sel=document.getElementById('pv-cliente');
+  if(!sel)return;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— Seleccionar —</option>';
+  data.clientes.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.nombre;if(String(i)===cur)o.selected=true;sel.appendChild(o)});
+}
+
+function guardarCliente(){
+  const n=document.getElementById('c-nombre').value.trim();
+  const t=document.getElementById('c-tel').value.trim();
+  const d=document.getElementById('c-dir').value.trim();
+  const dep=document.getElementById('c-depto').value;
+  const mun=document.getElementById('c-muni').value;
+  if(!n||!t){alert('Nombre y teléfono son requeridos');return}
+  const obj={nombre:n,tel:t,dir:d,depto:dep,muni:mun};
+  if(editingClienteIdx>=0){data.clientes[editingClienteIdx]=obj;editingClienteIdx=-1;}
+  else data.clientes.push(obj);
+  save();limpiarFormCliente();renderClientes();actualizarSelectClientes();
+}
+function limpiarFormCliente(){
+  ['c-nombre','c-tel','c-dir'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('c-depto').value='';
+  document.getElementById('c-muni').innerHTML='<option value="">— Seleccionar —</option>';
+  document.getElementById('cliente-form-title').textContent='Nuevo cliente';
+  document.getElementById('btn-cliente-txt').textContent='Guardar';
+  document.getElementById('btn-cancelar-edit').style.display='none';
+}
+function cancelarEditCliente(){editingClienteIdx=-1;limpiarFormCliente()}
+function editarCliente(i){
+  editingClienteIdx=i;
+  const c=data.clientes[i];
+  document.getElementById('c-nombre').value=c.nombre;
+  document.getElementById('c-tel').value=c.tel;
+  document.getElementById('c-dir').value=c.dir||'';
+  document.getElementById('c-depto').value=c.depto||'';
+  actualizarMunicipios('c-muni','c-depto',c.muni||'');
+  document.getElementById('cliente-form-title').textContent='Editar cliente';
+  document.getElementById('btn-cliente-txt').textContent='Actualizar';
+  document.getElementById('btn-cancelar-edit').style.display='inline-block';
+  document.getElementById('cliente-form-area').scrollIntoView({behavior:'smooth'});
+}
+function eliminarCliente(i){if(confirm('¿Eliminar este cliente?')){data.clientes.splice(i,1);save();renderClientes();actualizarSelectClientes()}}
+function renderClientes(){
+  document.getElementById('clientes-count').textContent=data.clientes.length;
+  const el=document.getElementById('lista-clientes');
+  if(!data.clientes.length){el.innerHTML='<div class="empty">Sin clientes registrados</div>';return}
+  el.innerHTML=data.clientes.map((c,i)=>`
+    <div class="list-item">
+      <div>
+        <div class="li-name">${c.nombre}</div>
+        <div class="li-detail"><i class="ti ti-phone"></i> ${c.tel}</div>
+        ${c.dir?`<div class="li-detail"><i class="ti ti-map-pin"></i> ${c.dir}</div>`:''}
+        ${c.depto?`<div class="li-detail"><i class="ti ti-location"></i> ${c.muni}, ${c.depto}</div>`:''}
+      </div>
+      <div class="li-actions">
+        <button class="btn-edit" onclick="editarCliente(${i})"><i class="ti ti-edit"></i></button>
+        <button class="btn-danger" onclick="eliminarCliente(${i})"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+function abrirPedido(){
+  const lunes=getLunes(today());
+  if(data.pedidoActivo){alert('Ya hay un pedido abierto');return}
+  data.pedidoActivo={id:Date.now(),lunes,domingo:getDomingo(lunes),estado:'abierto',ventas:[],costoPedido:0,publicidad:0,notaCierre:'',fechaCreacion:today()};
+  save();renderPedido();
+}
+function renderPedido(){
+  actualizarSelectClientes();
+  const pa=data.pedidoActivo;
+  if(!pa){
+    document.getElementById('pedido-sin-activo').style.display='block';
+    document.getElementById('pedido-activo-view').style.display='none';
+    return;
+  }
+  document.getElementById('pedido-sin-activo').style.display='none';
+  document.getElementById('pedido-activo-view').style.display='block';
+  const totalVentas=pa.ventas.reduce((s,v)=>s+v.monto,0);
+  const ganEst=totalVentas-(pa.costoPedido||0)-(pa.publicidad||0);
+  document.getElementById('pedido-header-box').innerHTML=`
+    <h2>Pedido ${semanaLabel(pa.lunes)}</h2>
+    <div class="ph-dates">Estado: ${pa.estado==='abierto'?'Abierto 🟢':pa.estado==='cerrado'?'Cerrado — pendiente entrega 🟡':'Entregado ✅'}</div>
+    <div class="ph-total">${fmt(totalVentas)}</div>
+    <div class="ph-sub">${pa.ventas.length} venta${pa.ventas.length!==1?'s':''} · Ganancia estimada: ${fmt(ganEst)}</div>`;
+  const btns=document.getElementById('pedido-estado-btns');
+  if(pa.estado==='abierto'){
+    btns.innerHTML=`<button class="btn btn-outline" style="margin-bottom:12px" onclick="openModal('modal-cerrar')"><i class="ti ti-lock"></i> Cerrar pedido (domingo)</button>`;
+  } else if(pa.estado==='cerrado'){
+    btns.innerHTML=`<div class="alert alert-amber" style="margin-bottom:12px"><i class="ti ti-truck"></i> Pedido cerrado. Cuando entregues, registra los cobros.<br><br><button class="btn btn-dark btn-sm" onclick="openModalEntregar()">Registrar entregas</button></div>`;
+  } else {
+    btns.innerHTML=`<div class="alert alert-green" style="margin-bottom:12px"><i class="ti ti-check"></i> Pedido entregado. <a href="#" onclick="archivarPedido();return false" style="color:#085041;font-weight:500">Archivar y abrir nuevo</a></div>`;
+  }
+  const lista=document.getElementById('pedido-ventas-list');
+  if(!pa.ventas.length){lista.innerHTML='<div class="empty">Sin ventas en este pedido</div>';return}
+  lista.innerHTML=pa.ventas.map((v,i)=>`
+    <div class="list-item">
+      <div>
+        <div class="li-name">${v.clienteNombre}</div>
+        <div class="li-detail">${v.nota||''}${v.anticipo>0?` · Anticipo: ${fmt(v.anticipo)}`:''}</div>
+        ${v.cobrado!=null?`<div class="li-detail"><span class="badge badge-green">Cobrado: ${fmt(v.cobrado)}</span>${v.devolucion?'<span class="badge badge-red">Devolución</span>':''}</div>`:''}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="li-amount">${fmt(v.monto)}</div>
+        ${pa.estado==='abierto'?`<button class="btn-danger" onclick="eliminarVentaPedido(${i})"><i class="ti ti-trash"></i></button>`:''}
+      </div>
+    </div>`).join('');
+}
+function agregarVentaPedido(){
+  const ci=document.getElementById('pv-cliente').value;
+  const m=parseFloat(document.getElementById('pv-monto').value);
+  const ant=parseFloat(document.getElementById('pv-anticipo').value)||0;
+  const nota=document.getElementById('pv-nota').value.trim();
+  if(ci===''){alert('Selecciona un cliente');return}
+  if(!m||m<=0){alert('Ingresa un monto válido');return}
+  if(!data.pedidoActivo||data.pedidoActivo.estado!=='abierto'){alert('El pedido no está abierto');return}
+  data.pedidoActivo.ventas.push({clienteIdx:parseInt(ci),clienteNombre:data.clientes[parseInt(ci)]?.nombre||'Cliente',monto:m,anticipo:ant,nota,cobrado:null,devolucion:false});
+  save();renderPedido();
+  document.getElementById('pv-monto').value='';
+  document.getElementById('pv-anticipo').value='';
+  document.getElementById('pv-nota').value='';
+}
+function eliminarVentaPedido(i){if(confirm('¿Eliminar esta venta?')){data.pedidoActivo.ventas.splice(i,1);save();renderPedido()}}
+function confirmarCierrePedido(){
+  data.pedidoActivo.costoPedido=parseFloat(document.getElementById('cp-costo').value)||0;
+  data.pedidoActivo.publicidad=parseFloat(document.getElementById('cp-pub').value)||0;
+  data.pedidoActivo.notaCierre=document.getElementById('cp-nota').value.trim();
+  data.pedidoActivo.estado='cerrado';
+  save();closeModal('modal-cerrar');renderPedido();renderResumen();
+}
+function openModalEntregar(){
+  const pa=data.pedidoActivo;
+  document.getElementById('entregar-ventas-list').innerHTML=pa.ventas.map((v,i)=>`
+    <div style="margin-bottom:14px;padding-bottom:14px;border-bottom:0.5px solid #eee">
+      <div style="font-size:14px;font-weight:500;margin-bottom:6px">${v.clienteNombre} <span style="font-weight:400;color:#888">— pedido: ${fmt(v.monto)}</span></div>
+      <div class="form-2">
+        <div class="form-row"><label>Cobrado (USD)</label><input type="number" id="ent-cobrado-${i}" placeholder="${v.monto}" min="0" step="0.01" value="${v.cobrado!=null?v.cobrado:''}"></div>
+        <div class="form-row"><label>¿Devolución?</label><select id="ent-dev-${i}"><option value="no">No</option><option value="si"${v.devolucion?' selected':''}>Sí</option></select></div>
+      </div>
+    </div>`).join('');
+  openModal('modal-entregar');
+}
+function confirmarEntregas(){
+  const pa=data.pedidoActivo;
+  pa.ventas.forEach((v,i)=>{
+    const c=parseFloat(document.getElementById(`ent-cobrado-${i}`).value);
+    v.cobrado=isNaN(c)?v.monto:c;
+    v.devolucion=document.getElementById(`ent-dev-${i}`).value==='si';
+  });
+  pa.estado='entregado';
+  pa.fechaEntrega=today();
+  const totalCobrado=pa.ventas.reduce((s,v)=>s+(v.cobrado||0),0);
+  pa.gananciaReal=totalCobrado-(pa.costoPedido||0)-(pa.publicidad||0);
+  save();closeModal('modal-entregar');renderPedido();
+}
+function archivarPedido(){
+  if(!data.pedidoActivo)return;
+  data.pedidos.unshift(data.pedidoActivo);
+  data.pedidoActivo=null;
+  save();renderPedido();renderResumen();
+}
+
+function renderResumen(){
+  const lunes=getLunes(today());
+  const pa=data.pedidoActivo;
+  let ventasSem=0,cntVentas=0,ganSem=0;
+  if(pa&&pa.lunes===lunes){
+    ventasSem=pa.ventas.reduce((s,v)=>s+v.monto,0);
+    cntVentas=pa.ventas.length;
+    ganSem=pa.estado==='entregado'?(pa.gananciaReal||0):ventasSem-(pa.costoPedido||0)-(pa.publicidad||0);
+  }
+  document.getElementById('r-ventas-sem').textContent=fmt(ventasSem);
+  document.getElementById('r-ventas-sem-n').textContent=cntVentas+' venta'+(cntVentas!==1?'s':'');
+  document.getElementById('r-ganancia').textContent=fmt(ganSem);
+  document.getElementById('r-clientes').textContent=data.clientes.length;
+  document.getElementById('r-pedidos').textContent=data.pedidos.length+(pa?1:0);
+  const rpa=document.getElementById('r-pedido-activo');
+  if(pa){
+    const tot=pa.ventas.reduce((s,v)=>s+v.monto,0);
+    rpa.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:13px;color:#888">${semanaLabel(pa.lunes)}</div>
+      <div style="font-size:20px;font-weight:500;margin-top:4px">${fmt(tot)}</div>
+      <div style="font-size:12px;color:#888;margin-top:2px">${pa.ventas.length} venta${pa.ventas.length!==1?'s':''}</div></div>
+      <span class="badge ${pa.estado==='abierto'?'badge-green':pa.estado==='cerrado'?'badge-amber':'badge-blue'}">${pa.estado}</span></div>`;
+  } else rpa.innerHTML='<div class="empty">Sin pedido activo</div>';
+  const ruv=document.getElementById('r-ultimas-ventas');
+  const ventas=pa?pa.ventas.slice().reverse().slice(0,4):[];
+  ruv.innerHTML=ventas.length?ventas.map(v=>`
+    <div class="list-item">
+      <div><div class="li-name">${v.clienteNombre}</div><div class="li-detail">${v.nota||''}</div></div>
+      <div class="li-amount" style="color:#1d9e75">${fmt(v.monto)}</div>
+    </div>`).join(''):'<div class="empty">Sin ventas recientes</div>';
+}
+
+let tabReporte='semanal';
+function setTabReporte(t){
+  tabReporte=t;
+  document.getElementById('tab-semanal').classList.toggle('active',t==='semanal');
+  document.getElementById('tab-mensual').classList.toggle('active',t==='mensual');
+  document.getElementById('reporte-semanal-view').style.display=t==='semanal'?'block':'none';
+  document.getElementById('reporte-mensual-view').style.display=t==='mensual'?'block':'none';
+  renderReportes();
+}
+function renderReportes(){
+  if(tabReporte==='semanal')renderReporteSemanal();
+  else renderReporteMensual();
+}
+function getAllPedidos(){return data.pedidoActivo?[data.pedidoActivo,...data.pedidos]:data.pedidos}
+function renderReporteSemanal(){
+  const todos=getAllPedidos();
+  const el=document.getElementById('lista-reportes-semanales');
+  if(!todos.length){el.innerHTML='<div class="empty">Sin pedidos registrados aún</div>';return}
+  el.innerHTML=todos.map((p,pi)=>{
+    const totalVentas=p.ventas.reduce((s,v)=>s+v.monto,0);
+    const totalCobrado=p.ventas.reduce((s,v)=>s+(v.cobrado||v.monto),0);
+    const gastos=(p.costoPedido||0)+(p.publicidad||0);
+    const ganEst=totalVentas-gastos;
+    const ganReal=p.estado==='entregado'?(p.gananciaReal||totalCobrado-gastos):null;
+    const devoluciones=p.ventas.filter(v=>v.devolucion).length;
+    return `<div class="reporte-semana">
+      <div class="rs-header" onclick="toggleRS(${pi})">
+        <div><div class="rs-title">${semanaLabel(p.lunes)}</div>
+        <div style="font-size:12px;color:#888;margin-top:2px"><span class="badge ${p.estado==='abierto'?'badge-green':p.estado==='cerrado'?'badge-amber':'badge-blue'}">${p.estado}</span></div></div>
+        <div style="text-align:right">
+          <div class="rs-ganancia" style="color:${ganReal!=null?(ganReal>=0?'#1d9e75':'#e24b4a'):'#185fa5'}">${ganReal!=null?fmt(ganReal):fmt(ganEst)}</div>
+          <div style="font-size:11px;color:#888">${ganReal!=null?'ganancia real':'estimada'}</div>
+        </div>
+      </div>
+      <div class="rs-body" id="rs-body-${pi}">
+        <div class="reporte-row"><span class="rl">Total ventas</span><span class="rv">${fmt(totalVentas)}</span></div>
+        <div class="reporte-row"><span class="rl">Costo del pedido</span><span class="rv" style="color:#e24b4a">-${fmt(p.costoPedido||0)}</span></div>
+        <div class="reporte-row"><span class="rl">Publicidad</span><span class="rv" style="color:#e24b4a">-${fmt(p.publicidad||0)}</span></div>
+        <div class="reporte-row"><span class="rl">Ganancia estimada</span><span class="rv" style="color:#185fa5">${fmt(ganEst)}</span></div>
+        ${ganReal!=null?`<div class="reporte-row"><span class="rl">Total cobrado</span><span class="rv">${fmt(totalCobrado)}</span></div>
+        <div class="reporte-row"><span class="rl">Ganancia real</span><span class="rv" style="color:#1d9e75;font-size:15px">${fmt(ganReal)}</span></div>`:''}
+        ${devoluciones?`<div class="reporte-row"><span class="rl">Devoluciones</span><span class="rv" style="color:#e24b4a">${devoluciones}</span></div>`:''}
+        <div class="reporte-row"><span class="rl">Clientes</span><span class="rv">${p.ventas.length}</span></div>
+        ${p.notaCierre?`<div class="reporte-row"><span class="rl">Nota</span><span class="rv">${p.notaCierre}</span></div>`:''}
+        <button class="btn btn-outline" style="margin-top:10px;font-size:13px" onclick="descargarExcel(${pi})"><i class="ti ti-download"></i> Descargar Excel</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function toggleRS(i){document.getElementById('rs-body-'+i).classList.toggle('open')}
+function renderReporteMensual(){
+  const todos=getAllPedidos();
+  const el=document.getElementById('lista-reportes-mensuales');
+  if(!todos.length){el.innerHTML='<div class="empty">Sin pedidos registrados aún</div>';return}
+  const meses={};
+  todos.forEach(p=>{
+    const mes=getMes(p.lunes);
+    if(!meses[mes])meses[mes]={pedidos:[],totalVentas:0,totalCobrado:0,gastos:0,ganReal:0,devoluciones:0,entregados:0};
+    const m=meses[mes];
+    m.totalVentas+=p.ventas.reduce((s,v)=>s+v.monto,0);
+    m.totalCobrado+=p.ventas.reduce((s,v)=>s+(v.cobrado||v.monto),0);
+    m.gastos+=(p.costoPedido||0)+(p.publicidad||0);
+    m.devoluciones+=p.ventas.filter(v=>v.devolucion).length;
+    m.pedidos.push(p);
+    if(p.estado==='entregado'){m.ganReal+=(p.gananciaReal||0);m.entregados++;}
+  });
+  el.innerHTML=Object.entries(meses).sort((a,b)=>b[0].localeCompare(a[0])).map(([ym,m])=>`
+    <div class="card">
+      <div class="card-title">${mesLabel(ym)}</div>
+      <div class="reporte-row"><span class="rl">Total ventas</span><span class="rv">${fmt(m.totalVentas)}</span></div>
+      <div class="reporte-row"><span class="rl">Gastos totales</span><span class="rv" style="color:#e24b4a">-${fmt(m.gastos)}</span></div>
+      <div class="reporte-row"><span class="rl">Ganancia estimada</span><span class="rv" style="color:#185fa5">${fmt(m.totalVentas-m.gastos)}</span></div>
+      ${m.entregados?`<div class="reporte-row"><span class="rl">Ganancia real (${m.entregados} ped.)</span><span class="rv" style="color:#1d9e75;font-size:15px">${fmt(m.ganReal)}</span></div>`:''}
+      <div class="reporte-row"><span class="rl">Pedidos</span><span class="rv">${m.pedidos.length}</span></div>
+      ${m.devoluciones?`<div class="reporte-row"><span class="rl">Devoluciones</span><span class="rv" style="color:#e24b4a">${m.devoluciones}</span></div>`:''}
+    </div>`).join('');
+}
+function descargarExcel(pi){
+  const todos=getAllPedidos();
+  const p=todos[pi];
+  if(!p){alert('Pedido no encontrado');return}
+  const gastos=(p.costoPedido||0)+(p.publicidad||0);
+  const totalVentas=p.ventas.reduce((s,v)=>s+v.monto,0);
+  const totalCobrado=p.ventas.reduce((s,v)=>s+(v.cobrado||v.monto),0);
+  const ganReal=p.estado==='entregado'?(p.gananciaReal||totalCobrado-gastos):null;
+  const rows=[
+    ['REPORTE SEMANAL'],
+    ['Semana:',semanaLabel(p.lunes)],
+    ['Estado:',p.estado],
+    [],
+    ['Cliente','Monto pedido','Anticipo','Cobrado','Devolución','Nota'],
+    ...p.ventas.map(v=>[v.clienteNombre,v.monto,v.anticipo||0,v.cobrado!=null?v.cobrado:v.monto,v.devolucion?'Sí':'No',v.nota||'']),
+    [],
+    ['RESUMEN'],
+    ['Total ventas',totalVentas],
+    ['Costo pedido',p.costoPedido||0],
+    ['Publicidad',p.publicidad||0],
+    ['Total gastos',gastos],
+    ['Ganancia estimada',totalVentas-gastos],
+    ...(ganReal!=null?[['Total cobrado',totalCobrado],['Ganancia real',ganReal]]:[]),
+    ...(p.notaCierre?[['Nota',p.notaCierre]]:[]),
+  ];
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:24},{wch:14},{wch:12},{wch:12},{wch:12},{wch:24}];
+  XLSX.utils.book_append_sheet(wb,ws,'Pedido');
+  XLSX.writeFile(wb,`pedido_${p.lunes}.xlsx`);
+}
+
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')}));
+
+actualizarSelectClientes();
+renderResumen();
+</script>
+</body>
+</html>
